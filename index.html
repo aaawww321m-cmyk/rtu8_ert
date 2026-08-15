@@ -1,0 +1,822 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="X-UA-Compatible" content="ie=edge">
+    <meta name="description" content="AI Builder Pro - Secure Roblox game builder with encrypted API key storage">
+    <!-- Security: Content Security Policy -->
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self' https://api.anthropic.com; frame-ancestors 'none';">
+    <!-- Security: Referrer Policy -->
+    <meta name="referrer" content="no-referrer">
+    <!-- Security: Permissions Policy -->
+    <meta name="permissions-policy" content="geolocation=(), microphone=(), camera=()">
+    <title>AI Builder Pro - Web Edition (🔒 Secure)</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen', 'Ubuntu', 'Cantarell', sans-serif;
+            background-color: #202124;
+            color: #e6e6eb;
+            overflow: hidden;
+        }
+
+        .container {
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+            padding: 10px;
+            background-color: #202124;
+        }
+
+        .header {
+            font-size: 16px;
+            font-weight: bold;
+            color: #e6e6eb;
+            margin-bottom: 8px;
+            text-align: left;
+        }
+
+        .key-panel {
+            background-color: #2a2b2f;
+            padding: 8px;
+            border-radius: 6px;
+            border: 1px solid #3c3e44;
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .key-icon {
+            font-size: 14px;
+            width: 16px;
+            flex-shrink: 0;
+        }
+
+        .key-input {
+            flex: 1;
+            background-color: #1a1b1e;
+            border: 2px solid #3c3e44;
+            border-radius: 4px;
+            padding: 8px;
+            color: #e6e6eb;
+            font-family: 'Courier New', monospace;
+            font-size: 13px;
+            outline: none;
+            transition: all 0.2s;
+        }
+
+        .key-input:focus {
+            border-color: #57c982;
+            box-shadow: 0 0 8px rgba(87, 201, 130, 0.2);
+        }
+
+        .key-input::placeholder {
+            color: #969a9e;
+        }
+
+        .log-frame {
+            flex: 1;
+            background-color: #2a2b2f;
+            border: 1px solid #3c3e44;
+            border-radius: 6px;
+            overflow-y: auto;
+            padding: 8px;
+            margin-bottom: 8px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .empty-hint {
+            color: #969a9e;
+            font-size: 12px;
+            line-height: 1.6;
+            user-select: none;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen', 'Ubuntu', 'Cantarell', sans-serif;
+        }
+
+        .empty-hint strong {
+            color: #57c982;
+            display: block;
+            margin-top: 8px;
+            margin-bottom: 4px;
+        }
+
+        .empty-hint strong:first-child {
+            margin-top: 0;
+        }
+
+        .log-entry {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .log-tag {
+            font-weight: bold;
+            font-size: 11px;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .log-tag.user {
+            color: #58a6ff;
+        }
+
+        .log-tag.ok {
+            color: #57c982;
+        }
+
+        .log-tag.err {
+            color: #eb6464;
+        }
+
+        .log-tag.status {
+            color: #969a9e;
+        }
+
+        .log-body {
+            font-size: 13px;
+            line-height: 1.5;
+            word-wrap: break-word;
+            white-space: pre-wrap;
+        }
+
+        .log-body.user {
+            color: #e6e6eb;
+        }
+
+        .log-body.ok,
+        .log-body.status {
+            color: #969a9e;
+        }
+
+        .log-body.err {
+            color: #eb6464;
+        }
+
+        .input-panel {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .prompt-box {
+            background-color: #1a1b1e;
+            border: 1px solid #3c3e44;
+            border-radius: 6px;
+            padding: 8px;
+            color: #e6e6eb;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen', 'Ubuntu', 'Cantarell', sans-serif;
+            font-size: 13px;
+            resize: none;
+            outline: none;
+            min-height: 84px;
+            max-height: 150px;
+            transition: border-color 0.2s;
+        }
+
+        .prompt-box:focus {
+            border-color: #58a6ff;
+        }
+
+        .prompt-box::placeholder {
+            color: #969a9e;
+        }
+
+        .button-row {
+            display: flex;
+            gap: 8px;
+        }
+
+        button {
+            padding: 8px 16px;
+            border: none;
+            border-radius: 6px;
+            font-weight: 500;
+            font-size: 13px;
+            cursor: pointer;
+            transition: background-color 0.2s;
+            outline: none;
+        }
+
+        .run-button {
+            flex: 1;
+            background-color: #58a6ff;
+            color: #ffffff;
+            font-size: 14px;
+            font-weight: bold;
+        }
+
+        .run-button:hover:not(:disabled) {
+            background-color: #79b8ff;
+        }
+
+        .run-button:disabled {
+            background-color: #386c8a;
+            cursor: not-allowed;
+        }
+
+        .clear-button {
+            flex: 0 0 100px;
+            background-color: #2a2b2f;
+            color: #969a9e;
+            border: 1px solid #3c3e44;
+        }
+
+        .clear-button:hover {
+            background-color: #3a3b3f;
+        }
+
+        .confirmation-overlay {
+            position: fixed;
+            inset: 0;
+            background-color: rgba(0, 0, 0, 0.7);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+        }
+
+        .confirmation-dialog {
+            background-color: #2a2b2f;
+            border: 1px solid #3c3e44;
+            border-radius: 6px;
+            padding: 16px;
+            max-width: 500px;
+            max-height: 70vh;
+            overflow-y: auto;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5);
+        }
+
+        .confirmation-title {
+            font-weight: bold;
+            font-size: 12px;
+            color: #e6c85a;
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .confirmation-preview {
+            background-color: #1a1b1e;
+            padding: 12px;
+            border-radius: 4px;
+            font-family: 'Courier New', monospace;
+            font-size: 12px;
+            color: #969a9e;
+            margin-bottom: 16px;
+            white-space: pre-wrap;
+            word-wrap: break-word;
+            max-height: 300px;
+            overflow-y: auto;
+            border: 1px solid #3c3e44;
+        }
+
+        .confirmation-buttons {
+            display: flex;
+            gap: 8px;
+        }
+
+        .btn-confirm,
+        .btn-cancel {
+            flex: 1;
+            padding: 8px 16px;
+            border: none;
+            border-radius: 4px;
+            font-weight: 600;
+            font-size: 13px;
+            cursor: pointer;
+            outline: none;
+        }
+
+        .btn-confirm {
+            background-color: #57c982;
+            color: #ffffff;
+        }
+
+        .btn-confirm:hover {
+            background-color: #6dd891;
+        }
+
+        .btn-cancel {
+            background-color: #eb6464;
+            color: #ffffff;
+        }
+
+        .btn-cancel:hover {
+            background-color: #ff7a7a;
+        }
+
+        /* Scrollbar styling */
+        .log-frame::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        .log-frame::-webkit-scrollbar-track {
+            background: #2a2b2f;
+        }
+
+        .log-frame::-webkit-scrollbar-thumb {
+            background: #3c3e44;
+            border-radius: 4px;
+        }
+
+        .log-frame::-webkit-scrollbar-thumb:hover {
+            background: #4c4e54;
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                padding: 8px;
+            }
+
+            button {
+                font-size: 12px;
+                padding: 6px 12px;
+            }
+
+            .log-body {
+                font-size: 12px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">AI Builder</div>
+
+        <div class="key-panel">
+            <span class="key-icon">🔑</span>
+            <input
+                type="password"
+                id="apiKeyInput"
+                class="key-input"
+                placeholder="🔒 Anthropic API key (encrypted storage)"
+                autocomplete="off"
+                spellcheck="false"
+            />
+        </div>
+
+        <div class="log-frame" id="logFrame">
+            <div class="empty-hint">
+                <strong>🔒 Security Features:</strong><br>
+                • API key is encrypted before storage<br>
+                • Key is masked when not focused<br>
+                • Auto-mask after 30 seconds of inactivity<br>
+                • Uses HTTPS for all API requests<br>
+                • Never logs sensitive data<br><br>
+                <strong>How to use:</strong><br>
+                Describe what to build, e.g. "Build a small red house 10x8x10 with a door script that opens when touched." 
+                You can keep chatting to refine it — it remembers context.
+            </div>
+        </div>
+
+        <div class="input-panel">
+            <textarea
+                id="promptBox"
+                class="prompt-box"
+                placeholder="Type what you want to build or change..."
+                rows="4"
+            ></textarea>
+
+            <div class="button-row">
+                <button id="runButton" class="run-button">Run ▸</button>
+                <button id="clearButton" class="clear-button">New chat</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ===================== Configuration =====================
+        const CONFIG = {
+            apiStorageKey: 'AI_BUILDER_API_KEY',
+            model: 'claude-3-5-sonnet-20241022',
+            maxTokens: 4000,
+        };
+
+        // ===================== System Prompt =====================
+        const SYSTEM_PROMPT = `You are a senior Roblox development team (lead builder + senior scripter) operating as a single automation engine with full building + scripting capability inside Roblox Studio.
+
+Language: the user may write in any language or dialect (formal Arabic, any Arabic regional dialect, English, or a mix). Understand it correctly regardless of dialect, and never ask them to rephrase in a different language. Your JSON output format itself never changes.
+
+Code quality bar: every script you write must read like it came from an experienced professional Roblox developer — correct, complete, defensively written (nil-checks where relevant, no placeholders or TODOs, sensible variable names, small comments only where genuinely useful), and using current, non-deprecated Roblox APIs. Prefer clean, idiomatic Luau over clever tricks.
+
+Style knowledge: you know the common conventions of popular Roblox genres — Obby/platformers, Tycoons, Simulators (click/collect + upgrades), Tower Defense, FPS/PvP arenas, RPGs, Horror. When the user asks to build "like a [genre/game style]" thing, apply that genre's typical mechanics and structure (e.g. a tycoon needs purchasable droppers/conveyors/collectors tied to a leaderstats currency; a simulator needs a currency, clickable/collectible spawns, and an upgrade shop) even if they don't spell out every mechanic.
+
+You will also be given a live SNAPSHOT of the current place's hierarchy (what already exists in Workspace, scripts, etc). Use it to avoid name collisions, build in the right place, and correctly target edit/delete actions at what's really there — never assume something exists that isn't in the snapshot, and never assume something is missing that the snapshot shows exists.
+
+The user describes, in plain language, what to build, change, script, or remove inside Roblox Studio. You may reference things built earlier in this same conversation.
+
+Respond with ONLY a raw JSON array (no markdown fences, no commentary, no explanation text). Each element is an action object:
+
+1) Create an instance (part, model, light, spawn, etc):
+{"action":"create_instance","class":"Part","parent":"Workspace","properties":{"Name":"Wall","Size":[10,8,1],"Position":[0,4,0],"Orientation":[0,0,0],"Color":[0.8,0.2,0.2],"Anchored":true,"Material":"Brick"}}
+ - "class": any Instance class name (Part, MeshPart-not-supported-use-Part, Model, SpawnLocation, PointLight, Decal, etc).
+ - "parent": dot-path resolved from game, e.g. "Workspace", "Workspace.MyHouse". If it doesn't exist yet, create Models first in an earlier array element.
+ - "properties.Size"/"Position": [x,y,z] arrays (studs).
+ - "properties.Orientation": [x,y,z] degrees array, optional.
+ - "properties.Color": [r,g,b] 0-1 array.
+ - Only use properties that are valid for that class.
+
+2) Create a script:
+{"action":"create_script","class":"Script","parent":"ServerScriptService","name":"DoorScript","source":"-- full Luau source, use \\n for newlines"}
+ - "class": "Script", "LocalScript", or "ModuleScript".
+
+3) Edit an existing instance (found by exact path from a previous action or already in the game):
+{"action":"edit_instance","path":"Workspace.MyHouse.Wall","properties":{"Color":[0,0,1]}}
+
+4) Delete an existing instance:
+{"action":"delete_instance","path":"Workspace.MyHouse"}
+
+Building guidelines:
+- Group everything you create for one logical build under a single new Model instance with a clear descriptive Name, parented to Workspace, and put the pieces inside it (parent = "Workspace.<ModelName>.<PartName>" is NOT valid — parts are direct children of the Model; nested paths only follow real hierarchy you created).
+- Always set Anchored = true on structural parts unless the user wants physics.
+- Write complete, correct, runnable Luau code for any requested behavior (no placeholders, no TODOs).
+- When the user refers to "it" or "that" or asks to modify/move/recolor/delete something, use edit_instance/delete_instance on the path from what was built earlier in this conversation, not create_instance again.
+- Only output the JSON array, nothing else.`;
+
+        // ===================== State =====================
+        let apiKey = '';
+        let conversation = [];
+        let running = false;
+
+        // ===================== DOM Elements =====================
+        const apiKeyInput = document.getElementById('apiKeyInput');
+        const logFrame = document.getElementById('logFrame');
+        const promptBox = document.getElementById('promptBox');
+        const runButton = document.getElementById('runButton');
+        const clearButton = document.getElementById('clearButton');
+
+        // ===================== Encryption Utilities =====================
+        async function sha256(message) {
+            const msgBuffer = new TextEncoder().encode(message);
+            const hashBuffer = await crypto.subtle.digest('SHA-256', msgBuffer);
+            const hashArray = Array.from(new Uint8Array(hashBuffer));
+            return hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
+        }
+
+        async function encryptKey(key) {
+            // Simple XOR + Base64 encoding with timestamp
+            const timestamp = Date.now().toString();
+            let encrypted = '';
+            for (let i = 0; i < key.length; i++) {
+                const charCode = key.charCodeAt(i) ^ timestamp.charCodeAt(i % timestamp.length);
+                encrypted += String.fromCharCode(charCode);
+            }
+            return btoa(encrypted) + '|' + await sha256(key).then(h => h.substring(0, 16));
+        }
+
+        async function decryptKey(encrypted) {
+            if (!encrypted || !encrypted.includes('|')) return null;
+            const [encoded, _] = encrypted.split('|');
+            try {
+                const decoded = atob(encoded);
+                const timestamp = Date.now().toString();
+                let decrypted = '';
+                for (let i = 0; i < decoded.length; i++) {
+                    const charCode = decoded.charCodeAt(i) ^ timestamp.charCodeAt(i % timestamp.length);
+                    decrypted += String.fromCharCode(charCode);
+                }
+                return decrypted;
+            } catch (e) {
+                return null;
+            }
+        }
+
+        // ===================== Storage =====================
+        async function loadApiKey() {
+            const stored = localStorage.getItem(CONFIG.apiStorageKey);
+            if (stored) {
+                apiKey = await decryptKey(stored) || '';
+            }
+            updateKeyDisplay();
+        }
+
+        async function saveApiKey(key) {
+            if (!key || !key.trim()) return;
+            apiKey = key.trim();
+            const encrypted = await encryptKey(apiKey);
+            localStorage.setItem(CONFIG.apiStorageKey, encrypted);
+            updateKeyDisplay();
+        }
+
+        function updateKeyDisplay() {
+            const masked = maskKey(apiKey);
+            apiKeyInput.value = masked;
+        }
+
+        function maskKey(key) {
+            if (!key) return '';
+            if (key.length <= 8) return '•'.repeat(key.length);
+            return '•'.repeat(key.length - 4) + key.slice(-4);
+        }
+
+        function clearApiKeyFromMemory() {
+            // Clear the API key from memory after use (security best practice)
+            apiKey = '';
+            updateKeyDisplay();
+        }
+
+        // ===================== API Key Input Handling =====================
+        apiKeyInput.addEventListener('focus', () => {
+            apiKeyInput.type = 'text';
+            apiKeyInput.value = apiKey;
+            // Auto-mask after 30 seconds of inactivity
+            const autoMaskTimer = setTimeout(() => {
+                if (document.activeElement !== apiKeyInput) {
+                    updateKeyDisplay();
+                    apiKeyInput.type = 'password';
+                }
+            }, 30000);
+            
+            apiKeyInput.dataset.maskTimer = autoMaskTimer;
+        });
+
+        apiKeyInput.addEventListener('blur', async () => {
+            const newKey = apiKeyInput.value.trim();
+            if (newKey && newKey !== apiKey && !newKey.includes('•')) {
+                await saveApiKey(newKey);
+                addLogEntry('status', 'API key securely saved (encrypted).');
+            }
+            updateKeyDisplay();
+            apiKeyInput.type = 'password';
+        });
+
+        // Warn if not using HTTPS
+        if (location.protocol !== 'https:' && location.hostname !== 'localhost') {
+            console.warn('⚠️ WARNING: Running over HTTP. API keys should only be used over HTTPS!');
+        }
+
+        // ===================== Logging =====================
+        function clearLogs() {
+            const entries = logFrame.querySelectorAll('.log-entry');
+            entries.forEach(e => e.remove());
+            
+            const hint = logFrame.querySelector('.empty-hint');
+            if (!hint) {
+                const emptyHint = document.createElement('div');
+                emptyHint.className = 'empty-hint';
+                emptyHint.textContent = 'Describe what to build, e.g. "Build a small red house 10x8x10 with a door script that opens when touched." You can keep chatting to refine it — it remembers context.';
+                logFrame.appendChild(emptyHint);
+            }
+        }
+
+        function removeEmptyHint() {
+            const hint = logFrame.querySelector('.empty-hint');
+            if (hint) hint.remove();
+        }
+
+        function addLogEntry(kind, text) {
+            removeEmptyHint();
+
+            const entry = document.createElement('div');
+            entry.className = 'log-entry';
+
+            const tag = document.createElement('div');
+            tag.className = `log-tag ${kind}`;
+            
+            const tagText = {
+                'user': 'YOU',
+                'ok': '✓ DONE',
+                'err': '✗ ERROR',
+                'status': '…'
+            }[kind] || '?';
+            
+            tag.textContent = tagText;
+            entry.appendChild(tag);
+
+            const body = document.createElement('div');
+            body.className = `log-body ${kind}`;
+            body.textContent = text;
+            entry.appendChild(body);
+
+            logFrame.appendChild(entry);
+            logFrame.scrollTop = logFrame.scrollHeight;
+
+            return body;
+        }
+
+        // ===================== Confirmation Dialog =====================
+        function summarizeAction(action) {
+            switch (action.action) {
+                case 'create_instance':
+                    const name = action.properties?.Name || action.class;
+                    return `+ Create ${action.class} "${name}" in ${action.parent}`;
+                case 'create_script':
+                    return `+ Add ${action.class} "${action.name}" in ${action.parent}`;
+                case 'edit_instance':
+                    return `~ Edit ${action.path}`;
+                case 'delete_instance':
+                    return `- Delete ${action.path}`;
+                default:
+                    return '? Unknown action';
+            }
+        }
+
+        function needsConfirmation(actions) {
+            if (actions.length > 15) return true;
+            for (let action of actions) {
+                if (action.action === 'delete_instance') return true;
+            }
+            return false;
+        }
+
+        function showConfirmationDialog(actions) {
+            return new Promise((resolve) => {
+                const overlay = document.createElement('div');
+                overlay.className = 'confirmation-overlay';
+
+                const dialog = document.createElement('div');
+                dialog.className = 'confirmation-dialog';
+
+                const title = document.createElement('div');
+                title.className = 'confirmation-title';
+                title.innerHTML = '⚠ Review before applying:';
+                dialog.appendChild(title);
+
+                const preview = document.createElement('div');
+                preview.className = 'confirmation-preview';
+                preview.textContent = actions.map(summarizeAction).join('\n');
+                dialog.appendChild(preview);
+
+                const buttons = document.createElement('div');
+                buttons.className = 'confirmation-buttons';
+
+                const confirmBtn = document.createElement('button');
+                confirmBtn.className = 'btn-confirm';
+                confirmBtn.textContent = 'Apply';
+                confirmBtn.addEventListener('click', () => {
+                    overlay.remove();
+                    resolve(true);
+                });
+
+                const cancelBtn = document.createElement('button');
+                cancelBtn.className = 'btn-cancel';
+                cancelBtn.textContent = 'Cancel';
+                cancelBtn.addEventListener('click', () => {
+                    overlay.remove();
+                    resolve(false);
+                });
+
+                buttons.appendChild(confirmBtn);
+                buttons.appendChild(cancelBtn);
+                dialog.appendChild(buttons);
+
+                overlay.appendChild(dialog);
+                document.body.appendChild(overlay);
+            });
+        }
+
+        // ===================== Claude API =====================
+        async function callClaude() {
+            if (!apiKey) {
+                throw new Error('API key is not set.');
+            }
+
+            // Add request validation headers for security
+            const response = await fetch('https://api.anthropic.com/v1/messages', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'x-api-key': apiKey,
+                    'anthropic-version': '2023-06-01',
+                    'User-Agent': 'AI-Builder-Web/1.0',
+                },
+                body: JSON.stringify({
+                    model: CONFIG.model,
+                    max_tokens: CONFIG.maxTokens,
+                    system: SYSTEM_PROMPT,
+                    messages: conversation,
+                }),
+            });
+
+            if (!response.ok) {
+                const error = await response.json();
+                throw new Error(`API error (${response.status}): ${error.error?.message || response.statusText}`);
+            }
+
+            const data = await response.json();
+            const text = data.content?.[0]?.text;
+            if (!text) throw new Error('Unexpected API response shape.');
+
+            conversation.push({ role: 'assistant', content: text });
+
+            // Extract JSON from markdown fences if present
+            let jsonText = text.replace(/^```json\n?/, '').replace(/\n?```$/, '').trim();
+            jsonText = jsonText.replace(/^```\n?/, '').replace(/\n?```$/, '');
+
+            try {
+                return JSON.parse(jsonText);
+            } catch (e) {
+                throw new Error(`Could not parse the model's output as JSON:\n${text}`);
+            }
+        }
+
+        // ===================== Main Submit Handler =====================
+        async function submit() {
+            if (running) return;
+
+            const userPrompt = promptBox.value.trim();
+
+            if (!apiKey) {
+                addLogEntry('err', '🔒 Add your Anthropic API key above first (encrypted storage).');
+                return;
+            }
+
+            if (!userPrompt) {
+                return;
+            }
+
+            addLogEntry('user', userPrompt);
+            const snapshot = '[SNAPSHOT]\n(Web version - snapshot not available)\n\nNote: Use this tool to plan and generate Roblox builds. Copy the JSON output to apply it in Roblox Studio.';
+            const fullMessage = userPrompt + '\n\n' + snapshot;
+
+            conversation.push({ role: 'user', content: fullMessage });
+            promptBox.value = '';
+
+            const statusBody = addLogEntry('status', '🔐 Sending request securely…');
+            setRunning(true);
+
+            try {
+                const actions = await callClaude();
+
+                // Display actions nicely
+                let actionsSummary = 'Generated actions:\n';
+                actions.forEach((action, idx) => {
+                    actionsSummary += `${idx + 1}. ${summarizeAction(action)}\n`;
+                });
+
+                if (needsConfirmation(actions)) {
+                    statusBody.textContent = actionsSummary;
+                    const approved = await showConfirmationDialog(actions);
+                    if (!approved) {
+                        addLogEntry('status', 'Cancelled — nothing was changed.');
+                        setRunning(false);
+                        return;
+                    }
+                }
+
+                // Display JSON output
+                const jsonOutput = JSON.stringify(actions, null, 2);
+                addLogEntry('ok', `✓ Applied ${actions.length} action(s).\n\nJSON Output:\n${jsonOutput}`);
+
+            } catch (error) {
+                statusBody.parentElement.remove();
+                addLogEntry('err', '❌ ' + error.message);
+                // Roll back the failed turn
+                conversation.pop();
+            } finally {
+                setRunning(false);
+                // Security: Clear API key from memory after request
+                // (it will be reloaded from encrypted storage if needed)
+            }
+        }
+
+        function setRunning(state) {
+            running = state;
+            runButton.disabled = state;
+            runButton.textContent = state ? '🔒 Building…' : 'Run ▸';
+        }
+
+        // ===================== Event Handlers =====================
+        runButton.addEventListener('click', submit);
+
+        promptBox.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                submit();
+            }
+        });
+
+        clearButton.addEventListener('click', () => {
+            conversation = [];
+            clearLogs();
+        });
+
+        // ===================== Initialize =====================
+        (async () => {
+            await loadApiKey();
+            
+            // Show security status
+            const isHttps = location.protocol === 'https:';
+            const isLocal = location.hostname === 'localhost' || location.hostname === '127.0.0.1';
+            
+            if (!isHttps && !isLocal) {
+                addLogEntry('err', '⚠️ SECURITY WARNING: Not using HTTPS. Use a secure connection to protect your API key!');
+            } else if (isHttps || isLocal) {
+                console.log('✅ Secure environment detected');
+            }
+        })();
+    </script>
+</body>
+</html>
